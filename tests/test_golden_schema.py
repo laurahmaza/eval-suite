@@ -4,11 +4,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "golden" / "golden_v1.jsonl"
 
-KEYS = ["id", "query", "gold_answer", "gold_citations", "answerable",
+KEYS = ["id", "query", "gold_answer", "gold_citations", "gold_evidence", "answerable",
         "category", "difficulty", "source", "notes"]
 CATEGORIES = {"single_doc", "multi_doc", "unanswerable", "adversarial"}
 DIFFICULTIES = {"easy", "medium", "hard"}
-MIN_SIZE, MAX_SIZE = 60, 300  # subir MIN_SIZE a 150 cuando el set llegue
+MIN_SIZE, MAX_SIZE = 100, 300  # subir MIN_SIZE a 150 cuando el set llegue
 
 
 def load_golden():
@@ -28,6 +28,7 @@ def test_keys_and_types():
         assert ex["difficulty"] in DIFFICULTIES, ex["id"]
         assert isinstance(ex["answerable"], bool), ex["id"]
         assert isinstance(ex["gold_citations"], list), ex["id"]
+        assert isinstance(ex["gold_evidence"], list), ex["id"]
 
 
 def test_unique_ids():
@@ -48,10 +49,26 @@ def test_answerable_consistency():
         if ex["answerable"] and not discarded:
             assert ex["gold_answer"], ex["id"]
             assert ex["gold_citations"], ex["id"]
+            assert ex["gold_evidence"], ex["id"]
         if not ex["answerable"]:
             assert ex["gold_citations"] == [], ex["id"]
+            assert ex["gold_evidence"] == [], ex["id"]
         if ex["category"] == "unanswerable":
             assert ex["answerable"] is False, ex["id"]
+
+
+def test_gold_evidence_schema():
+    known = corpus_ids()
+    for ex in load_golden():
+        ev_ids = []
+        for item in ex["gold_evidence"]:
+            assert isinstance(item, dict), ex["id"]
+            assert set(item) == {"chunk_id", "quote"}, ex["id"]
+            assert item["chunk_id"] in known, f"{ex['id']} evidence unknown chunk {item['chunk_id']}"
+            assert isinstance(item["quote"], str) and item["quote"], ex["id"]
+            ev_ids.append(item["chunk_id"])
+        if ex["answerable"] and not ex["notes"].startswith("DESCARTAR"):
+            assert set(ev_ids) == set(ex["gold_citations"]), ex["id"]
 
 
 def test_size_and_unanswerable_share():

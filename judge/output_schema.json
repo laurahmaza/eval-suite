@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/laurahmaza/eval-suite/blob/main/judge/output_schema.json",
+  "title": "LLM-as-judge output",
+  "description": "One JSONL line per judged system answer. Scale 0-2 (0 = Fail, 1 = Partial, 2 = Full). The four core dimensions are scored on every item (null is not allowed, abstention included). false_premise must be present; its value may be null because its applicability to items without a false premise is not yet specified in rubric/rubric.md. Not a live API schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "item_id",
+    "prompt_version",
+    "scale",
+    "judge_id",
+    "scores",
+    "rationale"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "description": "Golden-set case id, for example g05.",
+      "minLength": 1
+    },
+    "item_id": {
+      "type": "string",
+      "description": "Id of the system answer being scored. Use case_id when there is only one system answer per case.",
+      "minLength": 1
+    },
+    "prompt_version": {
+      "type": "string",
+      "description": "Prompt version string, for example w7-v1."
+    },
+    "scale": {
+      "const": "0-2"
+    },
+    "judge_id": {
+      "type": "string",
+      "description": "Identifier for the judge model and configuration (an open model run on Colab; the specific model is not chosen yet). Never a secret."
+    },
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "faithfulness",
+        "citation_correctness",
+        "completeness",
+        "abstention",
+        "false_premise"
+      ],
+      "properties": {
+        "faithfulness": {
+          "$ref": "#/$defs/score"
+        },
+        "citation_correctness": {
+          "$ref": "#/$defs/score"
+        },
+        "completeness": {
+          "$ref": "#/$defs/score"
+        },
+        "abstention": {
+          "$ref": "#/$defs/score"
+        },
+        "false_premise": {
+          "$ref": "#/$defs/score_or_null"
+        }
+      }
+    },
+    "rationale": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "required": [
+        "faithfulness",
+        "citation_correctness",
+        "completeness",
+        "abstention",
+        "false_premise"
+      ]
+    },
+    "system_citations_as_read": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "score_or_null": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 2
+    }
+  }
+}

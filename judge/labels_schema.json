@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/laurahmaza/eval-suite/blob/main/judge/labels_schema.json",
+  "title": "Human label of a system answer",
+  "description": "One JSONL line per (item, labeler). Files of this shape go in labels/*.jsonl once labeling of system answers starts. The files in tests/fixtures are SYNTHETIC only. Scale 0-2 (0 = Fail, 1 = Partial, 2 = Full). The four core dimensions are scored on every item (null is not allowed, abstention included). false_premise must be present; its value may be null because its applicability to items without a false premise is not yet specified in rubric/rubric.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "item_id",
+    "labeler_id",
+    "labeler_role",
+    "scale",
+    "scores"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "item_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Must match the item_id of the system answer and of the judge output."
+    },
+    "labeler_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable id for the person, for example laura or a second-labeler handle. Not an email."
+    },
+    "labeler_role": {
+      "type": "string",
+      "enum": [
+        "human",
+        "judge"
+      ],
+      "description": "Human labels use 'human'. Judge outputs normally follow output_schema.json instead."
+    },
+    "scale": {
+      "const": "0-2"
+    },
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "faithfulness",
+        "citation_correctness",
+        "completeness",
+        "abstention",
+        "false_premise"
+      ],
+      "properties": {
+        "faithfulness": {
+          "$ref": "#/$defs/score"
+        },
+        "citation_correctness": {
+          "$ref": "#/$defs/score"
+        },
+        "completeness": {
+          "$ref": "#/$defs/score"
+        },
+        "abstention": {
+          "$ref": "#/$defs/score"
+        },
+        "false_premise": {
+          "$ref": "#/$defs/score_or_null"
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "labeled_at": {
+      "type": "string",
+      "description": "Optional ISO-8601 timestamp with an explicit offset."
+    }
+  },
+  "$defs": {
+    "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "score_or_null": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 2
+    }
+  }
+}
